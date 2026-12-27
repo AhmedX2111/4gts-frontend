@@ -1,0 +1,102 @@
+<section class="card">
+  <header class="card-header">
+    <div>
+      <h2>Porting Orders</h2>
+      <p class="subtitle">
+        Viewing as <strong>{{ organizationService.currentOrganization().name }}</strong>
+        (own pending/rejected/canceled + all accepted requests)
+      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="loadRequests()" [disabled]="loading()">
+        {{ loading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+      <a routerLink="/create" class="btn btn-primary">+ New Request</a>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    @for (status of statuses; track status) {
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="statusFilter() === status"
+        (click)="statusFilter.set(status)"
+      >
+        {{ status }}
+      </button>
+    }
+  </div>
+
+  @if (errorMessage(); as error) {
+    <div class="alert alert-error" role="alert">
+      {{ error }}
+    </div>
+  }
+
+  @if (loading() && requests().length === 0) {
+    <div class="empty-state">Loading porting requests...</div>
+  } @else if (filteredRequests().length === 0) {
+    <div class="empty-state">
+      No porting requests found for the selected filter.
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Phone Number</th>
+            <th>Recipient</th>
+            <th>Donor</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Resolved</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (req of filteredRequests(); track req.id) {
+            <tr>
+              <td>#{{ req.id }}</td>
+              <td><code>{{ req.phoneNumber }}</code></td>
+              <td>{{ req.recipientOperator }}</td>
+              <td>{{ req.donorOperator }}</td>
+              <td>
+                <span class="status-badge" [class]="'status-' + req.status.toLowerCase()">
+                  {{ req.status }}
+                </span>
+              </td>
+              <td>{{ req.createdAt | date: 'short' }}</td>
+              <td>{{ req.resolvedAt ? (req.resolvedAt | date: 'short') : '—' }}</td>
+              <td>
+                @if (canRespond(req)) {
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-accept"
+                      [disabled]="processingId() === req.id"
+                      (click)="respondToRequest(req.id, 'ACCEPTED')"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-reject"
+                      [disabled]="processingId() === req.id"
+                      (click)="respondToRequest(req.id, 'REJECTED')"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
