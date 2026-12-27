@@ -1,0 +1,88 @@
+<section class="card">
+  <header class="card-header">
+    <div>
+      <h2>Submit Porting Request</h2>
+      <p class="subtitle">
+        Acting as <strong>{{ organizationService.currentOrganization().name }}</strong> (Recipient)
+      </p>
+    </div>
+    <a routerLink="/requests" class="btn btn-secondary">View Orders</a>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="porting-form" novalidate>
+    <div class="form-field">
+      <label for="phoneNumber">Subscriber Phone Number</label>
+      <div class="input-row">
+        <input
+          id="phoneNumber"
+          type="text"
+          formControlName="phoneNumber"
+          placeholder="e.g. 01012345678"
+          maxlength="11"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="onLookupNumber()"
+          [disabled]="lookingUp() || submitting()"
+        >
+          {{ lookingUp() ? 'Checking...' : 'Check Status' }}
+        </button>
+      </div>
+
+      @if (phoneNumberControl.touched && phoneNumberControl.invalid) {
+        <div class="field-error">
+          @if (phoneNumberControl.hasError('required')) {
+            <span>Phone number is required.</span>
+          } @else if (phoneNumberControl.hasError('pattern')) {
+            <span>Enter a valid 11-digit mobile number starting with 01 (e.g. 01012345678).</span>
+          }
+        </div>
+      }
+      <small class="hint">
+        Ranges: Vodafone (010...), Etisalat (011...), Orange (012...). Single number per request.
+      </small>
+    </div>
+
+    @if (phoneLookup(); as lookup) {
+      <div class="alert alert-info">
+        <strong>Number Status ({{ lookup.phoneNumber }}):</strong>
+        <span>
+          {{ lookup.status }} — Current Holder: <strong>{{ lookup.currentOperator }}</strong>
+          (Original: {{ lookup.originalOperator }})
+          @if (lookup.hasPendingRequest) {
+            · <span class="badge-inline">Has Pending Request</span>
+          }
+        </span>
+      </div>
+    }
+
+    @if (errorMessage(); as error) {
+      <div class="alert alert-error" role="alert">
+        {{ error }}
+      </div>
+    }
+
+    @if (createdRequest(); as created) {
+      <div class="alert alert-success" role="status">
+        <div>
+          <strong>Porting request #{{ created.id }} created!</strong>
+          <p>
+            Number <code>{{ created.phoneNumber }}</code> from
+            <strong>{{ created.donorOperator }}</strong> to
+            <strong>{{ created.recipientOperator }}</strong> — Status:
+            <strong>{{ created.status }}</strong>
+          </p>
+        </div>
+        <a routerLink="/requests" class="btn btn-sm btn-secondary">Go to Orders</a>
+      </div>
+    }
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Submitting...' : 'Submit Porting Request' }}
+      </button>
+    </div>
+  </form>
+</section>
